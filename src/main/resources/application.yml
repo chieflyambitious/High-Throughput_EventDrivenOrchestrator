@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: event-driven-orchestrator
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: orchestrator-workers
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 250
+      fetch-min-bytes: 16384
+      fetch-max-wait: 100ms
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.orchestrator.model"
+        max.poll.interval.ms: 300000
+    producer:
+      acks: all
+      retries: 5
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        compression.type: lz4
+        linger.ms: 5
+        batch.size: 32768
+    listener:
+      ack-mode: manual_immediate
+      concurrency: 3
+
+orchestrator:
+  topics:
+    inbound: events.inbound
+    retry-tier-1: events.retry.1
+    retry-tier-2: events.retry.2
+    dlq: events.dlq
+  backpressure:
+    min-concurrency: 8
+    max-concurrency: 128
+    initial-concurrency: 32
+    high-watermark-ratio: 0.80
+    low-watermark-ratio: 0.40
+    target-latency-ms: 150
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
